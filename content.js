@@ -1,42 +1,44 @@
-// YouTube Writing Prompt Extension
 (function() {
     'use strict';
-    
-    // Check if user has already completed writing today
-    function hasCompletedWritingToday() {
-        const today = new Date().toDateString();
-        const lastCompleted = localStorage.getItem('youtube-writing-completed');
-        return lastCompleted === today;
-    }
-    
-    // Set completion for today
-    function setCompletedToday() {
-        const today = new Date().toDateString();
-        localStorage.setItem('youtube-writing-completed', today);
-    }
-    
-    // Count words in text
-    function countWords(text) {
-        if (!text || text.trim().length === 0) {
-            return 0;
+
+    async function hasCompletedWritingToday() {
+        try {
+            const today = new Date().toDateString();
+            const result = await chrome.storage.local.get(['youtube-writing-completed']);
+            return result['youtube-writing-completed'] === today;
+        } catch (error) {
+            console.log('Storage error, defaulting to false:', error);
+            return false;
         }
+    }
+
+    async function setCompletedToday() {
+        try {
+            const today = new Date().toDateString();
+            await chrome.storage.local.set({'youtube-writing-completed': today});
+        } catch (error) {
+            console.log('Error saving completion:', error);
+        }
+    }
+
+    function countWords(text) {
+        if (!text || text.trim().length === 0) return 0;
         const words = text.trim().split(/\s+/);
         return words.filter(word => word.length > 0).length;
     }
-    
-    // Create and show writing prompt
+
     function showWritingPrompt() {
-        // Hide all existing content
+        if (document.getElementById('youtube-writing-prompt')) return;
+
         document.documentElement.style.background = 'white';
         document.documentElement.style.overflow = 'hidden';
-        
+
         if (document.body) {
             Array.from(document.body.children).forEach(child => {
                 child.style.display = 'none';
             });
         }
-        
-        // Create prompt overlay
+
         const promptDiv = document.createElement('div');
         promptDiv.id = 'youtube-writing-prompt';
         promptDiv.innerHTML = `
@@ -50,23 +52,17 @@
                 <button id="publish-btn" disabled>Veröffentlichen</button>
             </div>
         `;
-        
+
         document.body.appendChild(promptDiv);
-        
-        // Add event listeners
+
         const textarea = document.getElementById('writing-textarea');
         const wordCountEl = document.getElementById('word-count');
         const publishBtn = document.getElementById('publish-btn');
-        
+
         textarea.addEventListener('input', function() {
             const text = textarea.value;
             const wordCount = countWords(text);
-            
-            console.log('Text:', text); // Debug
-            console.log('Word count:', wordCount); // Debug
-            
             wordCountEl.textContent = `${wordCount} / 100 Wörter`;
-            
             if (wordCount >= 100) {
                 publishBtn.disabled = false;
                 wordCountEl.classList.add('complete');
@@ -77,60 +73,50 @@
                 wordCountEl.style.color = '#666';
             }
         });
-        
-        publishBtn.addEventListener('click', function() {
+
+        publishBtn.addEventListener('click', async function() {
             const wordCount = countWords(textarea.value);
             if (wordCount >= 100) {
-                setCompletedToday();
+                await setCompletedToday();
                 promptDiv.remove();
                 allowYouTubeAccess();
             }
         });
-        
-        // Focus on textarea
+
         textarea.focus();
     }
-    
-    // Allow normal YouTube access
+
     function allowYouTubeAccess() {
         document.documentElement.style.background = '';
         document.documentElement.style.overflow = '';
-        
         if (document.body) {
             Array.from(document.body.children).forEach(child => {
-                if (child.id !== 'youtube-writing-prompt') {
-                    child.style.display = '';
-                }
+                if (child.id !== 'youtube-writing-prompt') child.style.display = '';
             });
         }
-        
-        // Remove any existing prompt
         const existingPrompt = document.getElementById('youtube-writing-prompt');
-        if (existingPrompt) {
-            existingPrompt.remove();
-        }
+        if (existingPrompt) existingPrompt.remove();
     }
-    
-    // Main logic
-    function initializeExtension() {
-        if (hasCompletedWritingToday()) {
+
+    async function initializeExtension() {
+        const completed = await hasCompletedWritingToday();
+        if (completed) {
             allowYouTubeAccess();
         } else {
             showWritingPrompt();
         }
     }
-    
-    // Initialize when DOM is ready
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeExtension);
+        document.addEventListener('DOMContentLoaded', initializeExtension, { once: true });
     } else {
         initializeExtension();
     }
-    
-    // Also run on window load as backup
-    window.addEventListener('load', function() {
-        if (!hasCompletedWritingToday()) {
-            showWritingPrompt();
+
+    window.addEventListener('load', async function() {
+        if (!document.getElementById('youtube-writing-prompt')) {
+            const completed = await hasCompletedWritingToday();
+            if (!completed) showWritingPrompt();
         }
-    });
+    }, { once: true });
 })();

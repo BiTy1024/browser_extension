@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YouTube White Screen",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "description": "Displays a white screen when visiting YouTube",
   
   "content_scripts": [

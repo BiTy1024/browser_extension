@@ -1,15 +1,16 @@
-/* Hide all content and show white screen */
-html, body {
+html.ytw-locked, html.ytw-locked body {
     background: white !important;
     overflow: hidden !important;
 }
 
-/* Hide all page content */
-body > * {
+html.ytw-locked body > * {
     display: none !important;
 }
 
-/* Writing prompt overlay */
+html.ytw-locked body > #youtube-writing-prompt {
+    display: flex !important;
+}
+
 #youtube-writing-prompt {
     position: fixed !important;
     top: 0 !important;
@@ -18,10 +19,10 @@ body > * {
     height: 100vh !important;
     background: white !important;
     z-index: 999999 !important;
-    display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif !important;
+    display: none !important;
 }
 
 #youtube-writing-prompt .prompt-container {

@@ -30,14 +30,7 @@
     function showWritingPrompt() {
         if (document.getElementById('youtube-writing-prompt')) return;
 
-        document.documentElement.style.background = 'white';
-        document.documentElement.style.overflow = 'hidden';
-
-        if (document.body) {
-            Array.from(document.body.children).forEach(child => {
-                child.style.display = 'none';
-            });
-        }
+        document.documentElement.classList.add('ytw-locked');
 
         const promptDiv = document.createElement('div');
         promptDiv.id = 'youtube-writing-prompt';
@@ -52,7 +45,6 @@
                 <button id="publish-btn" disabled>Veröffentlichen</button>
             </div>
         `;
-
         document.body.appendChild(promptDiv);
 
         const textarea = document.getElementById('writing-textarea');
@@ -78,7 +70,6 @@
             const wordCount = countWords(textarea.value);
             if (wordCount >= 100) {
                 await setCompletedToday();
-                promptDiv.remove();
                 allowYouTubeAccess();
             }
         });
@@ -87,13 +78,7 @@
     }
 
     function allowYouTubeAccess() {
-        document.documentElement.style.background = '';
-        document.documentElement.style.overflow = '';
-        if (document.body) {
-            Array.from(document.body.children).forEach(child => {
-                if (child.id !== 'youtube-writing-prompt') child.style.display = '';
-            });
-        }
+        document.documentElement.classList.remove('ytw-locked');
         const existingPrompt = document.getElementById('youtube-writing-prompt');
         if (existingPrompt) existingPrompt.remove();
     }
